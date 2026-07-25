@@ -14,9 +14,6 @@ jobs:
   backend:
     name: backend (lint, types, tests)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
 
     steps:
       - uses: actions/checkout@v4
@@ -27,34 +24,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-
-      - name: Lint (ruff)
-        run: |
-          ruff check .
-          ruff format --check .
-
-      - name: Type-check (mypy)
-        run: mypy app
-
-      - name: Test (pytest)
-        run: pytest --cov=app --cov-report=term-missing
-
-  stockfish:
-    name: stockfish fetch script
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Lint (shellcheck)
+      - name: Lint the fetch script (shellcheck)
         run: shellcheck scripts/download_stockfish.sh
 
       # The binary is gitignored and ~114 MB, so cache it on the pinned version.
-      # Bust the cache by changing the pin inside the script.
+      # Changing the pin inside the script busts the cache.
       - name: Cache Stockfish
         id: cache-stockfish
         uses: actions/cache@v4
@@ -66,9 +40,46 @@ jobs:
         if: steps.cache-stockfish.outputs.cache-hit != 'true'
         run: scripts/download_stockfish.sh
 
-      # The script self-verifies, but assert independently that the cached path
-      # also yields a working engine — a poisoned cache must fail the build.
+      # The script self-verifies on download, but a cache hit skips that. Assert
+      # independently so a poisoned or stale cache fails the build here.
       - name: Verify engine responds to UCI
+        run: printf 'uci\nquit\n' | backend/bin/stockfish | grep -q '^id name Stockfish 18'
+
+      - name: Install dependencies
+        working-directory: backend
         run: |
-          printf 'uci\nquit\n' | backend/bin/stockfish | grep -q '^id name Stockfish 18'
-          echo "Stockfish 18 OK"
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        working-directory: backend
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Type-check (mypy)
+        working-directory: backend
+        run: mypy app
+
+      # Engine tests skip themselves when Stockfish is absent. That is right for
+      # a fresh checkout but dangerous in CI, where a broken install would turn
+      # the whole engine suite into silent green. The next step asserts nothing
+      # was skipped.
+      - name: Test (pytest)
+        working-directory: backend
+        run: pytest --cov=app --cov-report=term-missing -rs --junitxml=results.xml
+
+      - name: Fail if any test was skipped
+        working-directory: backend
+        run: |
+          skipped=$(python -c "
+          import xml.etree.ElementTree as ET
+          root = ET.parse('results.xml').getroot()
+          suite = root if root.tag == 'testsuite' else root[0]
+          print(suite.get('skipped', '0'))
+          ")
+          if [ "${skipped}" != "0" ]; then
+            echo "::error::${skipped} test(s) skipped — the engine suite must run in CI"
+            exit 1
+          fi
+          echo "no tests skipped"
