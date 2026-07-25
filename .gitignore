@@ -1,0 +1,56 @@
+# ─── Secrets (NEVER commit) ───────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# ─── Python ───────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# ─── Stockfish engine (fetched by scripts/download_stockfish.sh) ──────────
+backend/bin/
+stockfish/
+*.nnue
+
+# ─── Node / Next.js (frontend, Phase 5+) ──────────────────────────────────
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─── Local databases / data ───────────────────────────────────────────────
+*.sqlite3
+*.db
+/data/
+pgdata/
+
+# ─── IDE / OS ─────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ─── Keep in git (documented for clarity) ─────────────────────────────────
+# backend/alembic/versions/        -> migrations ARE versioned
+# backend/tests/fixtures/*.pgn      -> small test PGNs ARE committed
+# .env.example                      -> placeholder config IS committed
