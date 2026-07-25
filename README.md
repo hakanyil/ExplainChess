@@ -43,6 +43,7 @@ Requires Python 3.12+ and Docker.
 ```bash
 cp .env.example .env            # local config (never commit .env)
 docker compose up -d            # postgres + redis
+scripts/download_stockfish.sh   # pinned Stockfish → backend/bin/
 
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate

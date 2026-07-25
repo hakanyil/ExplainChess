@@ -5,12 +5,28 @@ defaults so the app boots without a `.env` file, but nothing secret ever has a
 usable default.
 """
 
+import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "test", "production"]
+
+#: The `backend/` directory, resolved from this file's location so the default
+#: engine path works regardless of the current working directory.
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def default_stockfish_path() -> Path:
+    """Returns the path `scripts/download_stockfish.sh` installs the engine to.
+
+    Returns:
+        `backend/bin/stockfish`, with a `.exe` suffix on Windows.
+    """
+    return BACKEND_DIR / "bin" / ("stockfish.exe" if os.name == "nt" else "stockfish")
 
 
 class Settings(BaseSettings):
@@ -42,6 +58,9 @@ class Settings(BaseSettings):
         "postgresql+psycopg://explainchess:explainchess@localhost:5432/explainchess"
     )
     redis_url: str = "redis://localhost:6379/0"
+
+    # Engine
+    stockfish_path: Path = Field(default_factory=default_stockfish_path)
 
 
 @lru_cache

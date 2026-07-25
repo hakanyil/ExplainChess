@@ -73,6 +73,7 @@ All backend commands run from `backend/` with the virtualenv active
 ```bash
 # setup (once)
 cp .env.example .env                   # repo root; never commit .env
+scripts/download_stockfish.sh          # pinned engine → backend/bin/ (gitignored)
 cd backend && python -m venv .venv
 pip install -e ".[dev]"
 
