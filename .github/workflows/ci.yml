@@ -42,3 +42,33 @@ jobs:
 
       - name: Test (pytest)
         run: pytest --cov=app --cov-report=term-missing
+
+  stockfish:
+    name: stockfish fetch script
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint (shellcheck)
+        run: shellcheck scripts/download_stockfish.sh
+
+      # The binary is gitignored and ~114 MB, so cache it on the pinned version.
+      # Bust the cache by changing the pin inside the script.
+      - name: Cache Stockfish
+        id: cache-stockfish
+        uses: actions/cache@v4
+        with:
+          path: backend/bin
+          key: stockfish-${{ runner.os }}-${{ hashFiles('scripts/download_stockfish.sh') }}
+
+      - name: Download Stockfish
+        if: steps.cache-stockfish.outputs.cache-hit != 'true'
+        run: scripts/download_stockfish.sh
+
+      # The script self-verifies, but assert independently that the cached path
+      # also yields a working engine — a poisoned cache must fail the build.
+      - name: Verify engine responds to UCI
+        run: |
+          printf 'uci\nquit\n' | backend/bin/stockfish | grep -q '^id name Stockfish 18'
+          echo "Stockfish 18 OK"
