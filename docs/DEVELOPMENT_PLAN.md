@@ -143,9 +143,14 @@ not been run. Verify it before relying on the Phase 4 datastore work.
 
 Goal: analyze a real game from the command line.
 
-- [ ] `scripts/download_stockfish.sh` fetches a pinned Stockfish binary.
-- [ ] `engine/stockfish_client.py`: UCI wrapper over `python-chess` (set depth/threads,
+- [x] `scripts/download_stockfish.sh` fetches a pinned Stockfish binary.
+      *(Pinned to Stockfish 18 / `sf_18`.)*
+- [x] `engine/stockfish_client.py`: UCI wrapper over `python-chess` (set depth/threads,
       get best move, cp eval, mate score, PV, top-N candidate moves).
+      *(Result types live in `engine/schemas.py`. **All scores are relative to the
+      side to move**; use `Score.to_white_pov()` for a fixed perspective.
+      `threads` defaults to 1 because multi-threaded search is non-deterministic
+      and Phase 2 fixtures assert on engine output.)*
 - [ ] `engine/pool.py`: reuse engine processes across positions.
 - [ ] `chess_io/pgn_parser.py`: PGN → ordered list of `(san_move, board_before,
       board_after)`.
